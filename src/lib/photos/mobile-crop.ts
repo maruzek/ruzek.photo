@@ -8,10 +8,12 @@ export const MOBILE_CROP_ASPECT = 3 / 5;
 
 /**
  * Where the crop replaces the full photo: the 700 px breakpoint of the mobile `object-position` (hero.css,
- * fold.css), on a screen at least 16:9 tall. The box is one screen high (`100svh`), so its aspect stays within
- * the crop's 3:5 even with the browser bars shown (9/16 ÷ 0.85 ≈ 0.66 would zoom the crop by 10 % at worst).
+ * fold.css), on a screen no wider than the crop's own aspect (`MOBILE_CROP_ASPECT`). Up to there the crop shows
+ * exactly what the whole photo would. A stricter 9/16 left out iPhones with Safari's bars visible (393 × 659 px
+ * is 0.596), and they downloaded the 3840 px landscape file instead. If a browser evaluates the query without its
+ * bars, the box (`100svh`) can be a little wider than the crop, which then zooms in by a few percent.
  */
-export const MOBILE_CROP_MEDIA = '(max-width: 700px) and (max-aspect-ratio: 9/16)';
+export const MOBILE_CROP_MEDIA = '(max-width: 700px) and (max-aspect-ratio: 3/5)';
 /** The complement of `MOBILE_CROP_MEDIA`, for the preload of the full photo (`not all and …` negates it all). */
 export const NOT_MOBILE_CROP_MEDIA = `not all and ${MOBILE_CROP_MEDIA}`;
 

@@ -19,11 +19,15 @@ export const IMAGE_QUALITY = 65;
  * aspect ratio (a portrait phone, a 4:3 monitor), the photo is scaled to the box height and rendered wider than
  * the viewport, so `100vw` would pick a file that is too small.
  *
+ * The box is `100svh` high, but this has to say `vh`: with `svh`, Chromium's preload scanner picks the largest file
+ * on a phone (it seems to resolve the unit before the viewport meta tag applies) and the page then downloads the hero
+ * a second time in the right size. `vh` is never smaller than `svh`, so the photo stays sharp.
+ *
  * @param minHeight the box's `min-height` in CSS px (the box is at least one screen high, `100svh`)
  */
 export function coverSizes(image: ImageMetadata, minHeight: number): string {
   const aspect = image.width / image.height;
-  return `max(100vw, ${Math.ceil(aspect * 100)}svh, ${Math.ceil(aspect * minHeight)}px)`;
+  return `max(100vw, ${Math.ceil(aspect * 100)}vh, ${Math.ceil(aspect * minHeight)}px)`;
 }
 
 /** The hero is at least one screen and 640 px high (hero.css). */
