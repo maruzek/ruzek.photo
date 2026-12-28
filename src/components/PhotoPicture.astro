@@ -4,7 +4,7 @@
 // markup itself. Without a crop it is Astro's <Picture>.
 import type { ImageMetadata } from 'astro';
 import { Picture, getImage } from 'astro:assets';
-import { IMAGE_FORMATS, IMAGE_QUALITY, IMAGE_WIDTHS } from '../lib/photos/image';
+import { coverSrcset, IMAGE_FORMATS, IMAGE_QUALITY, IMAGE_WIDTHS } from '../lib/photos/image';
 import { MOBILE_CROP_MEDIA } from '../lib/photos/mobile-crop';
 
 interface Props {
@@ -18,24 +18,25 @@ interface Props {
 }
 
 const { image, alt, sizes, mobile, loading, fetchpriority } = Astro.props;
-const options = { widths: IMAGE_WIDTHS, quality: IMAGE_QUALITY };
 const sources = mobile
   ? await Promise.all([
       ...IMAGE_FORMATS.map(async (format) => ({
         media: MOBILE_CROP_MEDIA,
         type: `image/${format}`,
-        srcset: (await getImage({ src: mobile.image, format, ...options })).srcSet.attribute,
+        srcset: await coverSrcset(mobile.image, format),
         sizes: mobile.sizes,
       })),
       ...IMAGE_FORMATS.map(async (format) => ({
         media: undefined,
         type: `image/${format}`,
-        srcset: (await getImage({ src: image, format, ...options })).srcSet.attribute,
+        srcset: await coverSrcset(image, format),
         sizes,
       })),
     ])
   : [];
-const fallback = mobile ? await getImage({ src: image, format: 'jpg', ...options }) : undefined;
+const fallback = mobile
+  ? await getImage({ src: image, format: 'jpg', widths: IMAGE_WIDTHS, quality: IMAGE_QUALITY })
+  : undefined;
 ---
 
 {

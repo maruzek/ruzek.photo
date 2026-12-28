@@ -1,5 +1,6 @@
 import { test, expect, type Page } from './fixtures';
 import sharp from 'sharp';
+import { PLACEMENT } from '../../src/config/placement';
 
 for (const path of ['/', '/en/']) {
   test(`no horizontal scroll ${path}`, async ({ page }) => {
@@ -198,6 +199,47 @@ for (const blend of [false, true]) {
     }, blend);
     await focusHomeLink(page);
     expect(await focusRingContrast(page)).toBeGreaterThanOrEqual(3);
+  });
+}
+
+// Safari's visible bars leave about 393 × 659 CSS px (aspect 0.6): such a phone used to miss the crop's media query
+// and downloaded the 3840 px landscape file
+for (const viewport of [
+  { width: 360, height: 780 },
+  { width: 393, height: 659 },
+  { width: 440, height: 763 },
+  { width: 360, height: 668 },
+]) {
+  test(`a ${viewport.width} × ${viewport.height} phone gets the portrait crop of the full-screen photos`, async ({
+    browser,
+    baseURL,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-360',
+      'sets its own phone screen, one project is enough',
+    );
+    const context = await browser.newContext({
+      ...(baseURL ? { baseURL } : {}),
+      viewport,
+      deviceScaleFactor: 3,
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: 'reduce', // no ASCII layer, so its small sampling file does not count
+    });
+    const page = await context.newPage();
+    await page.goto('/', { waitUntil: 'load' });
+    for (const photo of await page.locator('.hero .media img, .fold img').all()) {
+      await photo.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => photo.evaluate((img: HTMLImageElement) => img.currentSrc))
+        .toMatch(/\.mobile\..*\.avif$/);
+    }
+    const heroFiles = await page.evaluate(
+      (id) => performance.getEntriesByType('resource').filter((r) => r.name.includes(id)).length,
+      PLACEMENT.hero,
+    );
+    expect(heroFiles, 'the preload and the picture share one download').toBe(1);
+    await context.close();
   });
 }
 

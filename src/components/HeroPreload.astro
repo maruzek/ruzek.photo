@@ -3,7 +3,7 @@
 // portrait crop the page has two hero files, so there are two preloads split by the same media query as the
 // <source> elements (PhotoPicture.astro): each device fetches only its own.
 import type { PublishedPhoto } from '../lib/photos/get';
-import { avifSrcset, heroSizes } from '../lib/photos/image';
+import { coverSrcset, heroSizes } from '../lib/photos/image';
 import { MOBILE_CROP_MEDIA, NOT_MOBILE_CROP_MEDIA } from '../lib/photos/mobile-crop';
 
 interface Props {
@@ -11,9 +11,12 @@ interface Props {
 }
 
 const { photo } = Astro.props;
-const full = { srcset: await avifSrcset(photo.data.image), sizes: heroSizes(photo.data.image) };
+const full = {
+  srcset: await coverSrcset(photo.data.image, 'avif'),
+  sizes: heroSizes(photo.data.image),
+};
 const crop = photo.mobile && {
-  srcset: await avifSrcset(photo.mobile),
+  srcset: await coverSrcset(photo.mobile, 'avif'),
   sizes: heroSizes(photo.mobile),
 };
 ---

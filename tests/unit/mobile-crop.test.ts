@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { PUBLISHED_PHOTOS_ID, publishedPhotos } from '../../scripts/vite-published-photos';
 import {
   MOBILE_CROP_ASPECT,
+  MOBILE_CROP_MEDIA,
   mobileCropRegion,
   positionX,
 } from '../../src/lib/photos/mobile-crop';
@@ -35,6 +36,11 @@ describe('mobileCropRegion', () => {
       const inCrop = crop.left + (crop.width - visible) * x;
       expect(Math.abs(inCrop - inPhoto)).toBeLessThan(1);
     }
+  });
+
+  it('is offered up to exactly its own aspect, so a phone with visible browser bars still gets it', () => {
+    const limit = /max-aspect-ratio: (\d+)\/(\d+)/.exec(MOBILE_CROP_MEDIA)!;
+    expect(Number(limit[1]) / Number(limit[2])).toBe(MOBILE_CROP_ASPECT);
   });
 
   it('reads the horizontal percentage of an object-position', () => {
@@ -69,7 +75,7 @@ describe('virtual:published-photos mobile crops', () => {
       );
       const crops = [...code.matchAll(/import m\d+ from "([^"]+)"/g)].map((m) => m[1] ?? '');
       expect(crops).toHaveLength(1);
-      expect(crops[0]).toMatch(/hero\.mobile\.[0-9a-f]{12}\.jpg$/);
+      expect(crops[0]).toMatch(/hero\.mobile\.[0-9a-f]{12}\.png$/);
       expect(code).toMatch(/export const mobile = \{ "hero": m\d+ \}/);
       const meta = await sharp(crops[0]).metadata();
       expect([meta.width, meta.height]).toEqual([480, 800]);
