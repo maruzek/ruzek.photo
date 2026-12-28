@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
+import sharp from 'sharp';
 import { cspHeaders } from './scripts/csp-headers';
 import { fontsource } from './scripts/fontsource';
 import { publishedPhotos } from './scripts/vite-published-photos';
@@ -30,12 +31,24 @@ function sitemapLinks(url: string): { lang: string; url: string }[] | undefined 
   ];
 }
 
+// Encoder threads per photo. AVIF is cut into as many tiles as there are threads, and browsers decode the tiles in
+// parallel. On Linux with glibc sharp defaults to one thread, so every AVIF was a single tile and the hero took
+// about 1.7× longer to decode, for under 1 % fewer bytes. A fixed number keeps the output the same on every machine.
+sharp.concurrency(4);
+
 const localFonts = fontsource();
 
 export default defineConfig({
   site: SITE_URL,
   output: 'static',
   adapter: cloudflare({ imageService: 'compile' }), // images processed at build time only
+  image: {
+    service: {
+      entrypoint: 'astro/assets/services/sharp',
+      // sharper colour edges in the WebP fallback: plain 4:2:0 smears saturated red light
+      config: { webp: { smartSubsample: true } },
+    },
+  },
   integrations: [
     react({ include: ['**/islands/**'] }),
     sitemap({

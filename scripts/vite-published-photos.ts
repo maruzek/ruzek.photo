@@ -24,8 +24,8 @@ export interface MobileCrops {
 /**
  * Writes the portrait crop of `image` into `cacheDir` (src/lib/photos/mobile-crop.ts) and returns its path, or
  * `undefined` when the photo is not wider than the crop. The file name hashes the source and the position, so an
- * edited photo or a moved position makes a new file and an unchanged one is reused. JPEG at 95 is only the
- * intermediate: Astro encodes the served files from it.
+ * edited photo or a moved position makes a new file and an unchanged one is reused. The PNG is only the
+ * intermediate Astro encodes the served files from: lossless, so the crop loses no grain or colour on the way.
  */
 export async function writeMobileCrop(
   image: string,
@@ -45,13 +45,13 @@ export async function writeMobileCrop(
     .digest('hex')
     .slice(0, 12);
   const name = image.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, '') ?? 'photo';
-  const out = join(cacheDir, `${name}.mobile.${hash}.jpg`);
+  const out = join(cacheDir, `${name}.mobile.${hash}.png`);
   if (!existsSync(out)) {
     await mkdir(cacheDir, { recursive: true });
     const tmp = `${out}.${process.pid}.tmp`;
     await writeFile(
       tmp,
-      await sharp(input).rotate().extract(region).jpeg({ quality: 95 }).toBuffer(),
+      await sharp(input).rotate().extract(region).png({ compressionLevel: 3 }).toBuffer(),
     );
     await rename(tmp, out); // two builds at once never read a half-written file
     // older crops of the same photo (an earlier edit or position) are no longer imported

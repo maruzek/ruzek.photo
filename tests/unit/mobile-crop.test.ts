@@ -75,7 +75,7 @@ describe('virtual:published-photos mobile crops', () => {
       );
       const crops = [...code.matchAll(/import m\d+ from "([^"]+)"/g)].map((m) => m[1] ?? '');
       expect(crops).toHaveLength(1);
-      expect(crops[0]).toMatch(/hero\.mobile\.[0-9a-f]{12}\.jpg$/);
+      expect(crops[0]).toMatch(/hero\.mobile\.[0-9a-f]{12}\.png$/);
       expect(code).toMatch(/export const mobile = \{ "hero": m\d+ \}/);
       const meta = await sharp(crops[0]).metadata();
       expect([meta.width, meta.height]).toEqual([480, 800]);
