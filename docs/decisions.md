@@ -16,6 +16,16 @@ Uzavřená rozhodnutí se znovu neotevírají, pokud to Martin sám nenavrhne. N
 
 ## Rozhodnuto
 
+### 2026-12-28: rychlejší fotky přes celou obrazovku
+Kvalita AVIF (65), pořadí formátů i šířky zůstávají. Zrychlení je z toho, že telefon stáhne jeden správný soubor. Měřeno v emulaci Chromia, na skutečném iPhonu zatím ne.
+- **`sizes` používá `vh` místo `svh`.** Se `svh` stáhl telefon úvodní fotku dvakrát (při 360 × 780 px a DPR 3 770 + 652 kB), teď jednou (653 kB).
+- **Výřez pro telefon platí do poměru 3:5** (dřív 9:16). iPhone s viditelnými lištami Safari (393 × 659 px) dostával celou fotku na šířku, úvod 1717 kB. Teď dostane výřez, 653 kB.
+- **Výřez vzniká bezeztrátově** (PNG místo JPEG 95), takže se neukládá se ztrátou dvakrát.
+- **AVIF se dělí na dlaždice** (`sharp.concurrency(4)`): dekódování úvodní fotky trvá zhruba o 40 % kratší dobu, soubory narostly nejvýš o 1 %.
+- **WebP u těchto fotek má kvalitu 82 a `smartSubsample`.** Se 65 byl viditelně horší než AVIF. Slouží jen jako záloha pro prohlížeče bez AVIF.
+- **Zamítnuto po měření:** WebP jako první formát (při stejné kvalitě asi o 30 % větší), jemnější šířky (při stejné kvalitě stejně velké soubory), vyšší kvalita AVIF (68–72 znamená o 23–28 % víc dat), 10bitový AVIF (pomalejší dekódování), barvy 4:2:0 (horší červené světlo).
+- **Zbývá:** fotky mezi sekcemi mají zdroj jen 2400 px, na retině a 4K se proto zvětšují. Pomůže nový import originálů s `--max-edge 3840`.
+
 ### 2026-11-26: menší soubory písem pro češtinu a angličtinu
 - Build zmenšuje WOFF2 pro běžné znaky v češtině a angličtině. Ostatní znaky se načítají z původních souborů podle potřeby. Přednačítají se menší soubory pro Notch 700 a Text 400, dohromady 28,9 KiB místo 52,2 KiB.
 - Na první obrazovce v Chromiu při 360 × 780 px klesl objem použitých písem v češtině ze 104,0 na 62,8 KiB a v angličtině z 91,8 na 57,0 KiB. Limit je 70 KiB. Snímky první obrazovky před úpravou a po ní byly v obou jazycích pixelově shodné. [Test rozpočtu a doplňkových znaků](../tests/e2e/font-swap.spec.ts).

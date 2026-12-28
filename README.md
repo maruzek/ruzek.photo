@@ -80,6 +80,8 @@ Fotky jsou v repozitáři: soubor v `src/assets/photos/`, popis v `src/content/p
 
    Fotky přes celou obrazovku dostanou při buildu i výřez na výšku pro telefony (`src/lib/photos/mobile-crop.ts`). Výřez se řídí pozicí v `MOBILE_PHOTO_POSITION`, takže telefon ukáže stejný záběr, ale nestahuje celou fotku na šířku. Výřezy jsou výstup buildu v `node_modules/.cache/mobile-crops/`, do gitu nepatří.
 
+   Kvalita a šířky fotek jsou v `src/lib/photos/image.ts`, nastavení kodéru (`sharp`) v `astro.config.ts`. **Po změně nastavení kodéru smažte `node_modules/.astro`:** Astro ho do názvu souboru nezapočítá a build by jinak dál použil fotky z mezipaměti. Další build pak trvá několik minut.
+
    Originály (exporty z úprav) patří do `private/photos-inbox/`, do gitu nikdy. Do repozitáře jdou jen zmenšené fotky bez metadat. Složka `public/` se pro fotky nepoužívá: Astro by ji zkopírovalo na web tak, jak je, i s EXIF.
 3. **Doplňte YAML.** Pole:
 
