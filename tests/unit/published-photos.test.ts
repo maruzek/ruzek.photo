@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -6,11 +6,15 @@ import { PUBLISHED_PHOTOS_ID, publishedPhotos } from '../../scripts/vite-publish
 
 async function load(yamls: Record<string, string>): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), 'photos-'));
-  for (const [name, body] of Object.entries(yamls)) await writeFile(join(dir, name), body);
-  const plugin = publishedPhotos(dir) as unknown as {
-    load(this: { addWatchFile(p: string): void }, id: string): Promise<string>;
-  };
-  return plugin.load.call({ addWatchFile: () => undefined }, `\0${PUBLISHED_PHOTOS_ID}`);
+  try {
+    for (const [name, body] of Object.entries(yamls)) await writeFile(join(dir, name), body);
+    const plugin = publishedPhotos(dir) as unknown as {
+      load(this: { addWatchFile(p: string): void }, id: string): Promise<string>;
+    };
+    return await plugin.load.call({ addWatchFile: () => undefined }, `\0${PUBLISHED_PHOTOS_ID}`);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 }
 
 describe('virtual:published-photos', () => {

@@ -48,8 +48,25 @@ const placeholder = t(Astro.props.locale).common.placeholderPhoto;
 </dialog>
 
 <script>
-  import { initLightbox } from '../scripts/lightbox';
-
   const dialog = document.querySelector<HTMLDialogElement>('dialog.lb');
-  if (dialog) initLightbox(dialog);
+  if (dialog) {
+    let loaded: Promise<void> | null = null;
+    const onClick = (e: MouseEvent): void => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[data-lb]');
+      if (!link) return;
+      e.preventDefault();
+      void ensure().then(() => link.click());
+    };
+    const ensure = (): Promise<void> => {
+      loaded ??= import('../scripts/lightbox').then(({ initLightbox }) => {
+        document.removeEventListener('click', onClick);
+        initLightbox(dialog);
+      });
+      return loaded;
+    };
+    document.addEventListener('click', onClick);
+    if ('requestIdleCallback' in window) requestIdleCallback(() => void ensure());
+    else setTimeout(() => void ensure(), 1);
+  }
 </script>

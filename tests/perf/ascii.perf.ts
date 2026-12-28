@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { PLACEMENT } from '../../src/config/placement';
 
 /** CPU slowdown that stands in for a mid-range phone */
 const CPU_THROTTLE = 4;
@@ -22,7 +23,7 @@ interface Probe {
 test('ASCII hero keeps the frame budget on a throttled phone', async ({ page }) => {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_THROTTLE });
-  await page.route(/smoke\.[^/]*\.(avif|webp|jpg)$/, async (route) => {
+  await page.route(new RegExp(`${PLACEMENT.hero}\\.[^/]*\\.(avif|webp|jpg)$`), async (route) => {
     await new Promise((r) => setTimeout(r, PHOTO_DELAY_MS));
     await route.continue();
   });

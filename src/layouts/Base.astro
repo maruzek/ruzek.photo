@@ -114,9 +114,8 @@ const bodyFace = [{ weight: 400, subset: 'core' }];
       />
     )}
     <script>
-      import '../scripts/loader';
-      import '../scripts/motion/boot';
       import '../scripts/analytics-boot';
+      if (document.documentElement.classList.contains('ldr-on')) void import('../scripts/loader');
     </script>
     <CopyToast locale={locale} />
   </body>

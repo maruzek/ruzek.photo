@@ -292,7 +292,10 @@ export function headerHide({ ScrollTrigger }: Libs, root: ParentNode): Cleanup {
 
 /** Surfaces the header may blend over: flat colour, no photo. Checked against what is really under it. */
 const FLAT = '.light, .marquee, .foot, .about, .translation-todo';
-const PHOTO = 'img, picture, canvas, video, .dph, .media, .frame';
+const PHOTO = 'img, canvas, .dph, .media';
+/** Section/card media containers checked before point sampling (~22 boxes instead of 250+ individual thumbnails). */
+const MEDIA_BOXES =
+  '.hero .media, .fold .dph, .cs-sheet, .cs-pick, .svc .dph, .day .hist, .day .slot, .day .wall, .about .dph, canvas.dwipe';
 /** How often the header checks what is under it while scrolling (ms) */
 const BLEND_CHECK_MS = 120;
 
@@ -306,9 +309,9 @@ export function headerBlend(root: Document): Cleanup {
   const overFlat = (): boolean => {
     const h = top.offsetHeight;
     const w = root.documentElement.clientWidth;
-    // any photo box in the header band, however narrow, rules the blend out; the sample points below only
+    // any media box in the header band, however narrow, rules the blend out; the sample points below only
     // confirm the flat surface (HM-10)
-    for (const el of root.querySelectorAll(PHOTO)) {
+    for (const el of root.querySelectorAll(MEDIA_BOXES)) {
       if (top.contains(el)) continue;
       const r = el.getBoundingClientRect();
       if (r.width > 0 && r.height > 0 && r.top < h && r.bottom > 0 && r.left < w && r.right > 0)

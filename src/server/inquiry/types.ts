@@ -33,11 +33,10 @@ export interface InquiryStore {
   listPreviewDue(createdBefore: number): Promise<InquiryRecord[]>;
   markPreviewed(ids: readonly string[], at: number): Promise<void>;
   /**
-   * status != 'won', not anonymized, created before `ts` and listed in a preview sent no later than
-   * `previewedBefore`. Returns the number of rows changed.
+   * Anonymizes rows created before `ts` that a sent preview listed before `previewedBefore`, and every row created
+   * before `hardBefore` even without a preview (the retention limit must hold when mail is broken).
+   * Returns the number of rows changed.
    */
-  /** Anonymizes rows created before `ts` that a sent preview listed before `previewedBefore`, and every row created
-   * before `hardBefore` even without a preview (the retention limit must hold when mail is broken). */
   anonymizeCreatedBefore(ts: number, at: number, previewedBefore: number, hardBefore: number): Promise<number>;
 }
 

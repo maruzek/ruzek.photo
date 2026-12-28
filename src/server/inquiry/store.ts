@@ -174,7 +174,19 @@ export function d1Store(db: D1Database): InquiryStore {
     },
     async markPreviewed(ids, at) {
       if (!ids.length) return;
-      await db.batch(ids.map((id) => db.prepare('UPDATE inquiries SET previewed_at = ?2 WHERE id = ?1').bind(id, at)));
+      // Keep well below D1's 100-parameter limit per statement (?1 is `at`).
+      const CHUNK = 90;
+      const stmts: D1PreparedStatement[] = [];
+      for (let i = 0; i < ids.length; i += CHUNK) {
+        const slice = ids.slice(i, i + CHUNK);
+        const placeholders = slice.map((_, n) => `?${n + 2}`).join(', ');
+        stmts.push(
+          db
+            .prepare(`UPDATE inquiries SET previewed_at = ?1 WHERE id IN (${placeholders})`)
+            .bind(at, ...slice),
+        );
+      }
+      await db.batch(stmts);
     },
     async anonymizeCreatedBefore(ts, at, previewedBefore, hardBefore) {
       const res = await db

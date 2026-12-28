@@ -31,9 +31,9 @@ async function decodeImage(src: string, alt: string): Promise<HTMLImageElement |
  * Wires the lightbox to every `[data-lb]` link on the page. Calling it again for the same dialog only
  * replaces the hooks (the page inits it at once, the motion layer later adds its hooks).
  */
-export function initLightbox(root: HTMLDialogElement, hooks: LightboxHooks = {}): void {
+export function initLightbox(root: HTMLDialogElement, hooks?: LightboxHooks): void {
   const wired = hooksOf.has(root);
-  hooksOf.set(root, hooks);
+  if (hooks !== undefined || !wired) hooksOf.set(root, hooks ?? {});
   if (wired) return;
 
   const items = [...document.querySelectorAll<HTMLAnchorElement>('a[data-lb]')];

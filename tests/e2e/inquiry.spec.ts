@@ -299,6 +299,34 @@ test.describe('inquiry form', () => {
     await expect(page.locator('#inq button[type="submit"]')).toBeEnabled();
   });
 
+  test('Turnstile recovers on submit after an error-callback', async ({ page }) => {
+    const FLAKY_TURNSTILE = `(function () {
+      var opts, calls = 0;
+      window.turnstile = {
+        render: function (_el, o) {
+          opts = o;
+          setTimeout(function () { o['error-callback'](); }, 10);
+          return 'w1';
+        },
+        reset: function () {
+          calls++;
+          setTimeout(function () { opts.callback('recovered-token-' + calls); }, 10);
+        },
+        remove: function () {}
+      };
+    })();`;
+    await page.route('https://challenges.cloudflare.com/**', (r) =>
+      r.fulfill({ contentType: 'text/javascript', body: FLAKY_TURNSTILE }),
+    );
+    await page.route('**/api/inquiry', ok);
+    await page.goto(HOME.cs);
+    await toForm(page);
+    await page.waitForTimeout(50); // let error-callback fire before submit
+    await fillRequired(page);
+    await page.locator('#inq button[type="submit"]').click();
+    await expect(page.locator('.done')).toBeVisible({ timeout: 3000 });
+  });
+
   for (const failure of ['network', 'server', 'unknown shape'] as const) {
     test(`${failure} failure shows an alert and keeps the values`, async ({ page }) => {
       await page.route(

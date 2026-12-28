@@ -13,14 +13,19 @@ import { useTurnstile } from './useTurnstile';
 // the react integration transforms everything under islands/, so the stylesheet lives in styles/
 import '../styles/inquiry-form.css';
 
+type InquiryFormText = Pick<
+  Dictionary['inquiry'],
+  'estimate' | 'form' | 'privacy' | 'fields' | 'errors' | 'noscript'
+>;
+
 interface Props {
   locale: Locale;
   /** Public Turnstile site key (`PUBLIC_TURNSTILE_SITE_KEY`). Without it the form cannot be sent. */
   siteKey: string | undefined;
-  /** `t(locale).inquiry`: passed in so the island does not bundle both dictionaries. */
-  text: Dictionary['inquiry'];
-  /** `t(locale).services.addons` */
-  addonText: Dictionary['services']['addons'];
+  /** Form-only subset of `t(locale).inquiry` (omits static headings/direct contacts and server-only email copy). */
+  text: InquiryFormText;
+  /** Localized add-on labels by id. */
+  addonText: Record<AddonId, string>;
   /** `localePath(locale, 'privacy')` */
   privacyHref: string;
   /** Astro named slot: heading and lead of the section, rendered above the estimate. */
@@ -84,7 +89,8 @@ const withDerivedHours = (v: Values): Values => {
   const h = hoursBetween(v.timeFrom, v.timeTo);
   return h === undefined ? v : { ...v, hours: String(h) };
 };
-const hoursLocked = (v: Values): boolean => isHourly(v.service) && hoursBetween(v.timeFrom, v.timeTo) !== undefined;
+const timesLocked = (v: Values): boolean => hoursBetween(v.timeFrom, v.timeTo) !== undefined;
+const hoursLocked = (v: Values): boolean => isHourly(v.service) && timesLocked(v);
 
 const str = (v: string): string | undefined => (v.trim() === '' ? undefined : v);
 const num = (v: string): number | undefined => (v.trim() === '' ? undefined : Number(v));
@@ -263,13 +269,13 @@ export default function InquiryForm({ locale, siteKey, text, addonText, privacyH
     edited.current.add(key);
     let next = withDerivedHours({ ...values, [key]: value });
     const timeKey = key === 'timeFrom' || key === 'timeTo';
-    // a length taken from the times that no longer applies falls back into the 1–12 range
-    if (timeKey && hoursLocked(values) && !hoursLocked(next) && Number(next.hours) > 12) next = { ...next, hours: '12' };
+    // a length taken from the times that no longer applies falls back into the 1–12 range, even across service switches
+    if (timeKey && timesLocked(values) && !timesLocked(next) && Number(next.hours) > 12) next = { ...next, hours: '12' };
     setValues(next);
     // an error disappears as soon as the field is valid again
     if (key !== 'website' && errors[key as InquiryField]) validate(key as InquiryField, next);
-    // a length taken from the times is checked at once (more than 12 hours), and re-checked once it is released
-    if (timeKey && (hoursLocked(next) || errors.hours)) validate('hours', next);
+    // a length taken from the times is checked at once (more than 12 hours), and re-checked once released or switched
+    if ((timeKey || key === 'service') && (hoursLocked(next) || errors.hours)) validate('hours', next);
   };
 
   const step = (delta: number): void => {
@@ -307,6 +313,7 @@ export default function InquiryForm({ locale, siteKey, text, addonText, privacyH
 
       const token = await turnstile.getToken(TURNSTILE_WAIT_MS);
       if (!token) {
+        turnstile.reset();
         fail({ form: formMessage('turnstile') });
         return;
       }
@@ -340,9 +347,13 @@ export default function InquiryForm({ locale, siteKey, text, addonText, privacyH
         isObject(body) && body['ok'] === false && isObject(body['errors']) ? (body['errors'] as Errors) : {};
       const next: Errors = {};
       for (const field of ORDER) if (serverErrors[field]) next[field] = message(field);
-      next.form = formMessage(
-        res.status === 429 ? 'rateLimit' : res.status === 403 ? (serverErrors.form ?? 'server') : serverErrors.form,
-      );
+      const formCode =
+        res.status === 429
+          ? 'rateLimit'
+          : res.status === 403
+            ? (serverErrors.form ?? 'server')
+            : serverErrors.form;
+      if (formCode || Object.keys(next).length === 0) next.form = formMessage(formCode);
       fail(next);
       focusNext.current = ORDER.find((x) => next[x]) ?? null;
     } finally {
@@ -646,7 +657,7 @@ export default function InquiryForm({ locale, siteKey, text, addonText, privacyH
                 onChange={(e) => toggleAddon(a.id, e.target.checked)}
               />
               <span>
-                {addonText[a.id].label}
+                {addonText[a.id]}
                 <small>
                   +{a.kind === 'percent' ? formatPercentRange(a.value, locale) : formatRange(a.value, locale)}
                 </small>

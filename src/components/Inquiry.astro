@@ -17,6 +17,18 @@ interface Props {
 const { locale } = Astro.props;
 const d = t(locale);
 const q = d.inquiry;
+const formText = {
+  estimate: q.estimate,
+  form: q.form,
+  privacy: q.privacy,
+  fields: q.fields,
+  errors: q.errors,
+  noscript: q.noscript,
+};
+const addonLabels = {
+  sameDay: d.services.addons.sameDay.label,
+  video: d.services.addons.video.label,
+};
 ---
 
 <section class="sec inq" id={d.anchors.inquiry} tabindex="-1" aria-labelledby="inq-h">
@@ -24,8 +36,8 @@ const q = d.inquiry;
     client:visible
     locale={locale}
     siteKey={import.meta.env.PUBLIC_TURNSTILE_SITE_KEY}
-    text={q}
-    addonText={d.services.addons}
+    text={formText}
+    addonText={addonLabels}
     privacyHref={localePath(locale, 'privacy')}
   >
     <Fragment slot="intro">

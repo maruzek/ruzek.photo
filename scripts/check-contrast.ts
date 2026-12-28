@@ -59,20 +59,19 @@ export async function bottomContrast(
   inkHex = INK,
   shade: ShadeName,
 ): Promise<number> {
-  const oriented = sharp(file).rotate();
-  const { width, height } = await sharp(await oriented.clone().toBuffer()).metadata();
-  const top = Math.floor(height * (1 - BOTTOM_FRACTION));
-  const strip = await oriented.extract({ left: 0, top, width, height: height - top }).toBuffer();
-  const { data, info } = await sharp(strip)
+  const { data, info } = await sharp(file)
+    .rotate()
     .toColourspace('srgb')
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
+  const top = Math.floor(info.height * (1 - BOTTOM_FRACTION));
   const alpha = SHADE_OPACITY[shade];
   const night = hexToRgb(NIGHT);
-  const pixels = info.width * info.height;
+  const startPixel = top * info.width;
+  const pixels = (info.height - top) * info.width;
   let sum = 0;
-  for (let i = 0; i < pixels; i++) {
+  for (let i = startPixel; i < startPixel + pixels; i++) {
     const o = i * info.channels;
     sum += luminance([
       (data[o] ?? 0) * (1 - alpha) + (night[0] ?? 0) * alpha,

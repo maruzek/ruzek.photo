@@ -29,6 +29,7 @@ const photos = (await Promise.all(entry.data.photos.map((ref) => getPhoto(ref.id
 );
 const dateText = new Intl.DateTimeFormat(locale === 'cs' ? 'cs-CZ' : 'en-GB', {
   dateStyle: 'long',
+  timeZone: 'UTC',
 }).format(date);
 const home = localePath(locale, 'home');
 ---

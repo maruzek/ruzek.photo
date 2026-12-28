@@ -47,4 +47,5 @@ CREATE TABLE inquiries (
 -- arrival (L2-01); rows are stored by the random id
 ) WITHOUT ROWID;
 CREATE INDEX idx_inquiries_created_at ON inquiries (created_at);
-CREATE INDEX idx_inquiries_pending_mail ON inquiries (created_at) WHERE notified_at IS NULL OR confirmed_at IS NULL;
+CREATE INDEX idx_inquiries_live_created_at ON inquiries (created_at) WHERE anonymized_at IS NULL;
+CREATE INDEX idx_inquiries_pending_mail ON inquiries (created_at) WHERE (notified_at IS NULL OR confirmed_at IS NULL) AND anonymized_at IS NULL;

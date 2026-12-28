@@ -128,6 +128,16 @@ export function initAsciiHero(
   let lastTime = -1;
   let source: Source = { image: img, width: img.naturalWidth, height: img.naturalHeight };
   let disposed = false;
+  let inView = false;
+  let awake = true;
+  let notifyVisible: ((visible: boolean) => void) | null = null;
+  const syncTicker = (): void => notifyVisible?.(inView && awake);
+  const wake = (): void => {
+    if (awake || disposed) return;
+    awake = true;
+    lastTime = -1;
+    syncTicker();
+  };
 
   const setIntro = (state: 'running' | 'done' | 'skipped' | 'lite'): void => {
     root.dataset['asciiIntro'] = state;
@@ -303,11 +313,17 @@ export function initAsciiHero(
       prevBox = box;
     }
     lastLens = { x: lx, y: ly, on: lensOn };
+    // Pause the rAF ticker whenever nothing is animating (intro done, no active/easing lens, no pending repaint)
+    if (load === 0 && lensOn === 0 && lensTarget === 0 && lens !== 'drift' && !dirty) {
+      awake = false;
+      syncTicker();
+    }
   }
 
   // the photo turns back into characters as the hero leaves (scroll position, no layout read per frame)
   const onScroll = (): void => {
     leave = H > 0 ? clamp(scrollY / H, 0, 1) : 0;
+    wake();
   };
   const onMove = (e: PointerEvent): void => {
     if (quality !== 'full') return; // no lens in `lite` (HM-11)
@@ -320,10 +336,12 @@ export function initAsciiHero(
     }
     setLens('tracking');
     lensTarget = 1;
+    wake();
   };
   const onLeave = (): void => {
     lensTarget = 0;
     setLens('off');
+    wake();
   };
 
   const begin = (skipIntro: boolean): void => {
@@ -343,6 +361,7 @@ export function initAsciiHero(
         setLens('drift');
       }
     } else setLens('off');
+    wake();
   };
 
   // No dissolve over a photo people may already see (risk R4, HM-03): a photo that is loaded when this module
@@ -351,7 +370,10 @@ export function initAsciiHero(
   const revealed = (): boolean => document.documentElement.classList.contains('reveal-fallback');
   const start = (skipIntro: boolean): void => {
     void samplingSource(img).then((s) => {
-      if (disposed) return;
+      if (disposed) {
+        if (s.image instanceof ImageBitmap) s.image.close();
+        return;
+      }
       source = s;
       begin(skipIntro);
     });
@@ -369,16 +391,30 @@ export function initAsciiHero(
   const ro = new ResizeObserver(() => {
     clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
-      if (W !== root.clientWidth || H !== root.clientHeight) layout();
+      if (W !== root.clientWidth || H !== root.clientHeight) {
+        layout();
+        wake();
+      }
     }, 150);
   });
   ro.observe(root);
 
-  const scheduler = createScheduler({ ticker: rafTicker, observe: viewportObserver('0px') });
+  const observeView = viewportObserver('0px');
+  const scheduler = createScheduler({
+    ticker: rafTicker,
+    observe: (el, cb) => {
+      notifyVisible = cb;
+      return observeView(el, (visible) => {
+        inView = visible;
+        syncTicker();
+      });
+    },
+  });
   const remove = scheduler.add({ el: root, tick, progress: () => 0 });
 
   return () => {
     disposed = true;
+    notifyVisible = null;
     if (source.image instanceof ImageBitmap) source.image.close();
     remove();
     ro.disconnect();

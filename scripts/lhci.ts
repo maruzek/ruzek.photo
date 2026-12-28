@@ -15,6 +15,8 @@ import { isPortTaken } from './port';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const PORT = Number(process.env['E2E_PORT'] ?? 8787);
+/** Must match STUB_PORT in scripts/lhci-server.ts and lighthouserc.json. */
+const STUB_PORT = 8443;
 const READY_TIMEOUT_MS = 240_000;
 
 async function waitForServer(server: ChildProcess): Promise<void> {
@@ -46,6 +48,12 @@ function run(cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv): 
 if (await isPortTaken(PORT)) {
   console.error(
     `Port ${PORT} is already in use, so Lighthouse could audit an old server. Stop it (for example \`pnpm preview\`) or set E2E_PORT to a free port.`,
+  );
+  process.exit(1);
+}
+if (await isPortTaken(STUB_PORT)) {
+  console.error(
+    `Port ${STUB_PORT} is already in use (needed by the local Lighthouse analytics stub). Stop whatever listens on it first.`,
   );
   process.exit(1);
 }

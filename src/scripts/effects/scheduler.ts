@@ -82,9 +82,13 @@ export function viewportObserver(
 
 /** Ticker on requestAnimationFrame for effects that run without GSAP (the ASCII hero). */
 export function rafTicker(cb: (t: number) => void): () => void {
+  let active = true;
   let id = requestAnimationFrame(function frame(t) {
     cb(t);
-    id = requestAnimationFrame(frame);
+    if (active) id = requestAnimationFrame(frame);
   });
-  return () => cancelAnimationFrame(id);
+  return () => {
+    active = false;
+    cancelAnimationFrame(id);
+  };
 }

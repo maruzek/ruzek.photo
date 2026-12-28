@@ -33,7 +33,10 @@ export async function writeMobileCrop(
   cacheDir: string,
 ): Promise<string | undefined> {
   const input = await readFile(image);
-  const { width = 0, height = 0 } = await sharp(input).metadata();
+  const meta = await sharp(input).metadata();
+  const rotated = (meta.orientation ?? 1) >= 5;
+  const width = (rotated ? meta.height : meta.width) ?? 0;
+  const height = (rotated ? meta.width : meta.height) ?? 0;
   const region = mobileCropRegion(width, height, position);
   if (!region) return undefined;
   const hash = createHash('sha256')
@@ -46,7 +49,10 @@ export async function writeMobileCrop(
   if (!existsSync(out)) {
     await mkdir(cacheDir, { recursive: true });
     const tmp = `${out}.${process.pid}.tmp`;
-    await writeFile(tmp, await sharp(input).extract(region).jpeg({ quality: 95 }).toBuffer());
+    await writeFile(
+      tmp,
+      await sharp(input).rotate().extract(region).jpeg({ quality: 95 }).toBuffer(),
+    );
     await rename(tmp, out); // two builds at once never read a half-written file
     // older crops of the same photo (an earlier edit or position) are no longer imported
     for (const file of await readdir(cacheDir))

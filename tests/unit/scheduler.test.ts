@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createScheduler, type Effect } from '@/scripts/effects/scheduler';
+import { createScheduler, rafTicker, type Effect } from '@/scripts/effects/scheduler';
 
 function setup() {
   let tickCb: ((t: number) => void) | null = null;
@@ -70,5 +70,38 @@ describe('createScheduler', () => {
     frame(1);
     expect(a.tick).toHaveBeenCalledTimes(1);
     expect(b.tick).not.toHaveBeenCalled();
+  });
+});
+
+describe('rafTicker', () => {
+  it('does not schedule another frame when unsubscribed synchronously inside the callback', () => {
+    let nextId = 1;
+    const queued = new Map<number, FrameRequestCallback>();
+    const origRaf = globalThis.requestAnimationFrame;
+    const origCancel = globalThis.cancelAnimationFrame;
+    globalThis.requestAnimationFrame = vi.fn((cb: FrameRequestCallback) => {
+      const id = nextId++;
+      queued.set(id, cb);
+      return id;
+    });
+    globalThis.cancelAnimationFrame = vi.fn((id: number) => {
+      queued.delete(id);
+    });
+    try {
+      let stop = () => {};
+      stop = rafTicker(() => {
+        stop();
+      });
+      expect(queued.size).toBe(1);
+      const entry = [...queued.entries()][0];
+      expect(entry).toBeDefined();
+      const [id, cb] = entry!;
+      queued.delete(id);
+      cb(16);
+      expect(queued.size).toBe(0);
+    } finally {
+      globalThis.requestAnimationFrame = origRaf;
+      globalThis.cancelAnimationFrame = origCancel;
+    }
   });
 });

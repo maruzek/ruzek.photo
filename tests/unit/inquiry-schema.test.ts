@@ -81,4 +81,16 @@ describe('inquirySchema dates, times and submission id', () => {
     expect(inquirySchema.safeParse({ ...valid, submissionId: undefined }).success).toBe(false);
     expect(inquirySchema.safeParse({ ...valid, submissionId: 'abc' }).success).toBe(false);
   });
+  it('strips unknown keys, rejects non-http referrer and isolates default source', () => {
+    const a = inquirySchema.safeParse({ ...valid, extra: 'drop-me' });
+    expect(a.success).toBe(true);
+    expect(a.success && 'extra' in a.data).toBe(false);
+    expect(
+      inquirySchema.safeParse({ ...valid, source: { referrer: 'javascript:alert(1)' } }).success,
+    ).toBe(false);
+    const b = inquirySchema.safeParse(valid);
+    if (a.success && b.success) {
+      expect(a.data.source).not.toBe(b.data.source);
+    }
+  });
 });

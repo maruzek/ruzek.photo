@@ -65,12 +65,18 @@ export function useTurnstile(
 ): Turnstile {
   const token = useRef<string | null>(null);
   const widget = useRef<string | null>(null);
+  const needsReset = useRef(false);
   const waiters = useRef<((t: string | null) => void)[]>([]);
   const started = useRef<Promise<void> | null>(null);
 
   const settle = (t: string | null): void => {
     token.current = t;
-    if (t) for (const w of waiters.current.splice(0)) w(t);
+    if (t) {
+      needsReset.current = false;
+      for (const w of waiters.current.splice(0)) w(t);
+    } else if (widget.current) {
+      needsReset.current = true;
+    }
   };
 
   const start = useCallback((): Promise<void> => {
@@ -129,11 +135,19 @@ export function useTurnstile(
           waiters.current = waiters.current.filter((w) => w !== done);
           resolve(t);
         };
-        const timer = setTimeout(() => done(null), timeoutMs);
+        const timer = setTimeout(() => {
+          if (widget.current) needsReset.current = true;
+          done(null);
+        }, timeoutMs);
         waiters.current.push(done);
-        void start().then(() => {
-          if (token.current) done(token.current);
-        });
+        if (widget.current && needsReset.current) {
+          needsReset.current = false;
+          window.turnstile?.reset(widget.current);
+        } else {
+          void start().then(() => {
+            if (token.current) done(token.current);
+          });
+        }
       });
     },
     [start],
@@ -141,6 +155,7 @@ export function useTurnstile(
 
   const reset = useCallback((): void => {
     token.current = null;
+    needsReset.current = false;
     if (widget.current) window.turnstile?.reset(widget.current);
   }, []);
 
